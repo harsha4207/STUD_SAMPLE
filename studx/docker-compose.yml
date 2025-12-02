@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: studx
+      POSTGRES_USER: studx
+      POSTGRES_PASSWORD: studx
+    volumes:
+      - studx_db:/var/lib/postgresql/data
+      - ./infra/init_db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studx"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env.example
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://studx:studx@db:5432/studx}
+      N8N_BASE_URL: ${N8N_BASE_URL:-http://n8n:5678}
+      PDF_STORAGE_PATH: /tmp/studx_pdfs
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_pdfs:/tmp/studx_pdfs
+
+  n8n:
+    image: n8nio/n8n:1.61.6
+    restart: unless-stopped
+    environment:
+      GENERIC_TIMEZONE: UTC
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_BASIC_AUTH_ACTIVE: 'false'
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  studx_db:
+  backend_pdfs:
+  n8n_data:

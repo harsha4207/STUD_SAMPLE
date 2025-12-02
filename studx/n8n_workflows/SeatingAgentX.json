@@ -1,0 +1,48 @@
+{
+  "name": "SeatingAgentX",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "seating-agentx",
+        "options": {
+          "responseContentType": "application/json"
+        }
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "const deptA = items[0].json.deptA || [];\nconst deptB = items[0].json.deptB || [];\nconst halls = items[0].json.halls || ['H1'];\nconst result = [];\nlet idxA = 0;\nlet idxB = 0;\nlet hallIndex = 0;\nwhile (idxA < deptA.length || idxB < deptB.length) {\n  if (idxA < deptA.length) {\n    result.push({ ...deptA[idxA], hall: halls[hallIndex % halls.length] });\n    idxA++;\n    hallIndex++;\n  }\n  if (idxB < deptB.length) {\n    result.push({ ...deptB[idxB], hall: halls[hallIndex % halls.length] });\n    idxB++;\n    hallIndex++;\n  }\n}\nreturn [{ json: { seating: result } }];"
+      },
+      "name": "Function Seating",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$json[\"callback_url\"]}}",
+        "options": {},
+        "jsonParameters": true,
+        "responseFormat": "json",
+        "body": "={ {\"seating\": $json[\"seating\"]} }"
+      },
+      "name": "HTTP Notify Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [800, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [ [ { "node": "Function Seating", "type": "main", "index": 0 } ] ]
+    },
+    "Function Seating": {
+      "main": [ [ { "node": "HTTP Notify Backend", "type": "main", "index": 0 } ] ]
+    }
+  }
+}

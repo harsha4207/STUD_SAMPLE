@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "STUDX",
+    "slug": "studx",
+    "version": "1.0.0",
+    "scheme": "studx",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0d1b2a"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {"supportsTablet": true},
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.edunexusai.studx"
+    },
+    "web": {"favicon": "./assets/logo.png"}
+  }
+}

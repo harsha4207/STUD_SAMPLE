@@ -1,0 +1,40 @@
+{
+  "name": "InvigilatorAgentX",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invigilator-agentx"
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "const examId = items[0].json.exam_id;\nconst faculty = items[0].json.faculty || [];\nconst ranked = faculty\n  .map(f => ({ ...f, score: (f.past_duties || 0) * -1 + (f.rating || 5) }))\n  .sort((a,b) => b.score - a.score);\nreturn [{ json: { exam_id: examId, ranked } }];"
+      },
+      "name": "Rank Invigilators",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [500, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{$json[\"callback_url\"]}}",
+        "jsonParameters": true,
+        "responseFormat": "json",
+        "body": "={ {\"ranked\": $json[\"ranked\"], \"exam_id\": $json[\"exam_id\"]} }"
+      },
+      "name": "Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [800, 200]
+    }
+  ],
+  "connections": {
+    "Webhook": {"main": [[{"node": "Rank Invigilators", "type": "main", "index": 0}]]},
+    "Rank Invigilators": {"main": [[{"node": "Callback", "type": "main", "index": 0}]]}
+  }
+}
