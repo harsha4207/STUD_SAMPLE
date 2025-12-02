@@ -1,0 +1,54 @@
+{
+  "name": "LearnAgentX",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "learn-agentx",
+        "options": {"responseContentType": "application/json"}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [180, 280]
+    },
+    {
+      "parameters": {
+        "url": "https://api.fake-llm.local/v1/chat/completions",
+        "method": "POST",
+        "jsonParameters": true,
+        "responseFormat": "json",
+        "body": "={ {\"model\": 'gpt-4o-mini', \"messages\": [{\"role\": 'system', \"content\": 'Return strict JSON schema summary_50,key_points,expected_questions,micro_mcq,eli5.'},{\"role\": 'user', \"content\": $json.prompt}] } }",
+        "options": {"retryOnFail": true, "maxRetries": 2}
+      },
+      "name": "LLM Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [440, 220]
+    },
+    {
+      "parameters": {
+        "functionCode": "const fallback = {\n  summary_50: 'Refer to STUDX_FULL_DOC for summary.',\n  key_points: ['Seating discipline', 'QR integrity'],\n  expected_questions: ['Explain audit states'],\n  micro_mcq: { question: 'QR signature uses?', options: ['HMAC', 'RSA'], answer: 'HMAC' },\n  eli5: 'We mix students and use codes to track them.'\n};\nconst response = items[0].json;\nconst output = response.choices?.[0]?.message?.content;\ntry {\n  const parsed = JSON.parse(output);\n  return [{ json: parsed }];\n} catch (e) {\n  return [{ json: fallback }];\n}",
+        "options": {}
+      },
+      "name": "Validate JSON",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [700, 220]
+    },
+    {
+      "parameters": {
+        "values": {"string": [{"name": "status", "value": "ok"}]}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [960, 220]
+    }
+  ],
+  "connections": {
+    "Webhook": {"main": [[{"node": "LLM Request", "type": "main", "index": 0}]]},
+    "LLM Request": {"main": [[{"node": "Validate JSON", "type": "main", "index": 0}]]},
+    "Validate JSON": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]}
+  }
+}

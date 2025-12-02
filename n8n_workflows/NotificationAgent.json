@@ -1,0 +1,63 @@
+{
+  "name": "NotificationAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "notification-agent"
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [180, 320]
+    },
+    {
+      "parameters": {
+        "functionCode": "const payload = items[0].json;\nconst sms = payload.channel === 'sms' || payload.channel === 'both';\nconst email = payload.channel === 'email' || payload.channel === 'both';\nreturn [{ json: { sms, email, message: payload.message, recipients: payload.recipients || [] } }];"
+      },
+      "name": "Channel Split",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 320]
+    },
+    {
+      "parameters": {
+        "url": "https://api.mock-sms.local/send",
+        "jsonParameters": true,
+        "responseFormat": "json",
+        "body": "={ {\"message\": $json[\"message\"], \"recipients\": $json[\"recipients\"]} }"
+      },
+      "name": "SMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [680, 240]
+    },
+    {
+      "parameters": {
+        "url": "https://api.mock-email.local/send",
+        "jsonParameters": true,
+        "responseFormat": "json",
+        "body": "={ {\"subject\": 'STUDX Notification', \"body\": $json[\"message\"], \"recipients\": $json[\"recipients\"]} }"
+      },
+      "name": "Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "values": {"string": [{"name": "status", "value": "sent"}]}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [900, 320]
+    }
+  ],
+  "connections": {
+    "Webhook": {"main": [[{"node": "Channel Split", "type": "main", "index": 0}]]},
+    "Channel Split": {"main": [[{"node": "SMS", "type": "main", "index": 0}], [{"node": "Email", "type": "main", "index": 0}]]},
+    "SMS": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Email": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]}
+  }
+}
